@@ -2,6 +2,10 @@ plugins {
     id("dev.prism")
 }
 
+fun Project.forceDependency(notation: String) {
+    configurations.configureEach { resolutionStrategy.force(notation) }
+}
+
 group = "com.leclowndu93150"
 version = "1.0.0"
 
@@ -20,10 +24,10 @@ prism {
             credit("Tomate0613")
         }
 
-        version = "1.0.5"
+        version = "2.0.0"
 
         publishing {
-            changelog = "exclude silverfish from the simulation by default, add included/excluded entity lists to the config screen, and stop out-of-water fish from flying across the ground"
+            changelogFile = "modules/boids/CHANGELOG.md"
             type = STABLE
 
             publishCommonJar = true
@@ -51,6 +55,7 @@ prism {
                 modImplementation("dev.isxander:yet-another-config-lib:3.6.6+1.20.1-forge")
             }
             fabric {
+                rawProject { forceDependency("dev.isxander:yet-another-config-lib:3.6.6+1.20.1-fabric") }
                 loaderVersion = "0.19.2"
                 fabricApi("0.92.8+1.20.1")
                 dependencies {
@@ -106,11 +111,34 @@ prism {
                 implementation("curse.maven:yacl-667299:7904437")
             }
             fabric {
+                rawProject { forceDependency("curse.maven:yacl-667299:7904436") }
                 loaderVersion = "0.19.2"
                 fabricApi("0.146.0+26.1.2")
                 dependencies {
                     modImplementation("curse.maven:yacl-667299:7904436")
                     modCompileOnly("curse.maven:modmenu-308702:7813924")
+                }
+                runs {
+                    server("pilot") {
+                        systemProperty("boids.pilot", "true")
+                        runDir = "runs/pilot"
+                    }
+                    server("watch") {
+                        systemProperty("boids.pilot", "true")
+                        systemProperty("boids.pilot.watch", "true")
+                        runDir = "runs/watch"
+                    }
+                    run("traceClient") {
+                        client()
+                        systemProperty("pilot.client", "true")
+                        programArg("--quickPlayMultiplayer")
+                        programArg("localhost:25565")
+                        programArg("--width")
+                        programArg("640")
+                        programArg("--height")
+                        programArg("360")
+                        runDir = "runs/traceClient"
+                    }
                 }
                 publishingDependencies {
                     requires("fabric-api")
@@ -125,23 +153,75 @@ prism {
                 }
             }
         }
+
+        version("26.2") {
+            common {
+                implementation("curse.maven:yacl-667299:8935499")
+            }
+            fabric {
+                rawProject { forceDependency("curse.maven:yacl-667299:8935502") }
+                loaderVersion = "0.19.2"
+                fabricApi("0.161.0+26.2")
+                dependencies {
+                    modImplementation("curse.maven:yacl-667299:8935502")
+                    modCompileOnly("curse.maven:modmenu-308702:9927914")
+                }
+                publishingDependencies {
+                    requires("fabric-api")
+                    optional("modmenu")
+                }
+            }
+            neoforge {
+                loaderVersion = "26.2.0.95"
+                loaderVersionRange = "[4,)"
+                dependencies {
+                    implementation("curse.maven:yacl-667299:8935499")
+                }
+            }
+        }
+
+        version("26.3") {
+            common {
+                implementation("curse.maven:yacl-667299:8935497")
+            }
+            fabric {
+                rawProject { forceDependency("curse.maven:yacl-667299:8935498") }
+                loaderVersion = "0.20.1"
+                fabricApi("0.167.0+26.3")
+                dependencies {
+                    modImplementation("curse.maven:yacl-667299:8935498")
+                    modCompileOnly("curse.maven:modmenu-308702:9927056")
+                }
+                publishingDependencies {
+                    requires("fabric-api")
+                    optional("modmenu")
+                }
+            }
+            neoforge {
+                loaderVersion = "26.3.0.118"
+                loaderVersionRange = "[4,)"
+                dependencies {
+                    implementation("curse.maven:yacl-667299:8935497")
+                }
+            }
+        }
     }
 
     mod("birds") {
-
-        version = "1.0.3"
+        dependsOn("boids")
+        version = "2.0.0"
 
         metadata {
             modId = "birds"
             name = "Birds"
-            description = "Adds flocking birds to the skies of Minecraft. They spawn in forests and use boids flocking behavior to fly in realistic groups."
+            description = "Adds flocking birds to the skies of Minecraft. They spawn over forests, plains and meadows and use boids flocking behavior to fly in realistic groups."
             license = "MIT"
             author("Leclowndu93150")
             credit("Tomate0613")
         }
 
         publishing {
-            changelogFile = "CHANGELOG.md"
+            changelogFile = "modules/birds/CHANGELOG.md"
             type = STABLE
 
             curseforge {
@@ -163,14 +243,13 @@ prism {
 
         version("1.20.1") {
             common {
-                modCompileOnly("com.leclowndu93150:boids-1.20.1-common:1.0.1")
                 modCompileOnly("dev.isxander:yet-another-config-lib:3.6.6+1.20.1-forge")
             }
             fabric {
+                rawProject { forceDependency("dev.isxander:yet-another-config-lib:3.6.6+1.20.1-fabric") }
                 loaderVersion = "0.19.2"
                 fabricApi("0.92.8+1.20.1")
                 dependencies {
-                    modImplementation("com.leclowndu93150:boids-1.20.1-fabric:1.0.1")
                     modImplementation("dev.isxander:yet-another-config-lib:3.6.6+1.20.1-fabric")
                     modCompileOnly("curse.maven:modmenu-308702:5162837")
                 }
@@ -184,7 +263,6 @@ prism {
                 loaderVersion = "47.4.18"
                 loaderVersionRange = "[47,)"
                 dependencies {
-                    modImplementation("com.leclowndu93150:boids-1.20.1-forge:1.0.1")
                     modImplementation("dev.isxander:yet-another-config-lib:3.6.6+1.20.1-forge")
                 }
             }
@@ -192,14 +270,12 @@ prism {
 
         version("1.21.1") {
             common {
-                compileOnly("com.leclowndu93150:boids-1.21.1-common:1.0.0")
                 implementation("dev.isxander:yet-another-config-lib:3.8.1+1.21.1-neoforge")
             }
             fabric {
                 loaderVersion = "0.19.2"
                 fabricApi("0.116.11+1.21.1")
                 dependencies {
-                    modImplementation("com.leclowndu93150:boids-1.21.1-fabric:1.0.0")
                     modImplementation("dev.isxander:yet-another-config-lib:3.8.1+1.21.1-fabric")
                     modCompileOnly("curse.maven:modmenu-308702:7808443")
                 }
@@ -213,7 +289,6 @@ prism {
                 loaderVersion = "21.1.226"
                 loaderVersionRange = "[4,)"
                 dependencies {
-                    implementation("com.leclowndu93150:boids-1.21.1-neoforge:1.0.0")
                     implementation("dev.isxander:yet-another-config-lib:3.8.1+1.21.1-neoforge")
                 }
             }
@@ -221,14 +296,35 @@ prism {
 
         version("26.1.2") {
             common {
-                compileOnly("com.leclowndu93150:boids-26.1.2-common:1.0.0")
                 implementation("curse.maven:yacl-667299:7904437")
             }
             fabric {
+                rawProject { forceDependency("curse.maven:yacl-667299:7904436") }
+                runs {
+                    server("pilot") {
+                        systemProperty("birds.pilot", "true")
+                        runDir = "runs/pilot"
+                    }
+                    server("watch") {
+                        systemProperty("birds.pilot", "true")
+                        systemProperty("birds.pilot.watch", "true")
+                        runDir = "runs/watch"
+                    }
+                    run("traceClient") {
+                        client()
+                        systemProperty("pilot.client", "true")
+                        programArg("--quickPlayMultiplayer")
+                        programArg("localhost:25565")
+                        programArg("--width")
+                        programArg("640")
+                        programArg("--height")
+                        programArg("360")
+                        runDir = "runs/traceClient"
+                    }
+                }
                 loaderVersion = "0.19.2"
                 fabricApi("0.146.0+26.1.2")
                 dependencies {
-                    modImplementation("com.leclowndu93150:boids-26.1.2-fabric:1.0.0")
                     modImplementation("curse.maven:yacl-667299:7904436")
                     modCompileOnly("curse.maven:modmenu-308702:7813924")
                 }
@@ -242,8 +338,61 @@ prism {
                 loaderVersion = "26.1.2.12-beta"
                 loaderVersionRange = "[4,)"
                 dependencies {
-                    implementation("com.leclowndu93150:boids-26.1.2-neoforge:1.0.0")
                     implementation("curse.maven:yacl-667299:7904437")
+                }
+            }
+        }
+
+        version("26.2") {
+            common {
+                implementation("curse.maven:yacl-667299:8935499")
+            }
+            fabric {
+                rawProject { forceDependency("curse.maven:yacl-667299:8935502") }
+                loaderVersion = "0.19.2"
+                fabricApi("0.161.0+26.2")
+                dependencies {
+                    modImplementation("curse.maven:yacl-667299:8935502")
+                    modCompileOnly("curse.maven:modmenu-308702:9927914")
+                }
+                publishingDependencies {
+                    requires("fabric-api")
+                    requires("yacl")
+                    optional("modmenu")
+                }
+            }
+            neoforge {
+                loaderVersion = "26.2.0.95"
+                loaderVersionRange = "[4,)"
+                dependencies {
+                    implementation("curse.maven:yacl-667299:8935499")
+                }
+            }
+        }
+
+        version("26.3") {
+            common {
+                implementation("curse.maven:yacl-667299:8935497")
+            }
+            fabric {
+                rawProject { forceDependency("curse.maven:yacl-667299:8935498") }
+                loaderVersion = "0.20.1"
+                fabricApi("0.167.0+26.3")
+                dependencies {
+                    modImplementation("curse.maven:yacl-667299:8935498")
+                    modCompileOnly("curse.maven:modmenu-308702:9927056")
+                }
+                publishingDependencies {
+                    requires("fabric-api")
+                    requires("yacl")
+                    optional("modmenu")
+                }
+            }
+            neoforge {
+                loaderVersion = "26.3.0.118"
+                loaderVersionRange = "[4,)"
+                dependencies {
+                    implementation("curse.maven:yacl-667299:8935497")
                 }
             }
         }

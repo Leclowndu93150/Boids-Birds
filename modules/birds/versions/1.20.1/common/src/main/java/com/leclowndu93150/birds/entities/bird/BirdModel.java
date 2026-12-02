@@ -11,15 +11,25 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.util.Mth;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
 public class BirdModel<T extends Bird> extends HierarchicalModel<T> {
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation("birds", "birdentitymodel"), "main");
+    private static final float TUCK_SCALE = 0.4f;
+    private static final float TUCK_X = -60f * Mth.DEG_TO_RAD;
+    private static final float TUCK_Y = 70f * Mth.DEG_TO_RAD;
+    private static final float TUCK_Z = 80f * Mth.DEG_TO_RAD;
+
     private final ModelPart root;
+    private final ModelPart rightWing;
+    private final ModelPart leftWing;
 
     public BirdModel(ModelPart root) {
         this.root = root.getChild("root");
+        this.rightWing = this.root.getChild("right_wing");
+        this.leftWing = this.root.getChild("left_wing");
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -80,7 +90,21 @@ public class BirdModel<T extends Bird> extends HierarchicalModel<T> {
     @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.root().getAllParts().forEach(ModelPart::resetPose);
+        if (entity.isPerched()) {
+            tuck(rightWing, 1f);
+            tuck(leftWing, -1f);
+            return;
+        }
         animate(entity.flyAnimationState, BirdAnimation.FLAP, ageInTicks, 1);
+    }
+
+    private static void tuck(ModelPart wing, float side) {
+        wing.xRot += TUCK_X;
+        wing.yRot += TUCK_Y * side;
+        wing.zRot += TUCK_Z * side;
+        wing.xScale = TUCK_SCALE;
+        wing.yScale = TUCK_SCALE;
+        wing.zScale = TUCK_SCALE;
     }
 
     @Override

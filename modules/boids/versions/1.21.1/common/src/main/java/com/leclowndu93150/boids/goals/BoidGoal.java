@@ -5,15 +5,21 @@ import com.leclowndu93150.boids.NearbyMobTracker;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 
+import java.util.function.Supplier;
+
 public class BoidGoal extends Goal {
-    private final BoidsSimulation simulation;
+    private final Supplier<BoidsSimulation> simulation;
     private final Mob mob;
     private final NearbyMobTracker nearbyMobs;
 
-    public BoidGoal(Mob mob, BoidsSimulation simulation) {
+    public BoidGoal(Mob mob, Supplier<BoidsSimulation> simulation) {
         this.mob = mob;
         this.simulation = simulation;
         this.nearbyMobs = new NearbyMobTracker(mob);
+    }
+
+    public BoidGoal(Mob mob, BoidsSimulation simulation) {
+        this(mob, () -> simulation);
     }
 
     @Deprecated
@@ -40,7 +46,8 @@ public class BoidGoal extends Goal {
         return true;
     }
 
+    @Override
     public void tick() {
-        mob.addDeltaMovement(simulation.apply(mob, nearbyMobs.tick()));
+        mob.addDeltaMovement(simulation.get().apply(mob, nearbyMobs.tick()));
     }
 }

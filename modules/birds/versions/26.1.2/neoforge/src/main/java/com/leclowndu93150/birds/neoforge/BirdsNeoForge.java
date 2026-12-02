@@ -1,8 +1,9 @@
 package com.leclowndu93150.birds.neoforge;
 
 import com.leclowndu93150.birds.Birds;
-import com.leclowndu93150.birds.config.BirdsConfig;
+import com.leclowndu93150.birds.BirdsCommands;
 import com.leclowndu93150.birds.entities.bird.Bird;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -24,12 +25,15 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.world.BiomeModifier;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Supplier;
 
@@ -41,6 +45,7 @@ public class BirdsNeoForge {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, Birds.MOD_ID);
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(Registries.SOUND_EVENT, Birds.MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Birds.MOD_ID);
+    public static final DeferredRegister<MapCodec<? extends BiomeModifier>> BIOME_MODIFIER_SERIALIZERS = DeferredRegister.create(NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, Birds.MOD_ID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<Bird>> BIRD = ENTITY_TYPES.register("bird",
         () -> EntityType.Builder.of(Bird::new, MobCategory.AMBIENT).sized(1.5f, 0.6f).clientTrackingRange(16).build(ResourceKey.create(Registries.ENTITY_TYPE, Birds.id("bird"))));
@@ -62,13 +67,20 @@ public class BirdsNeoForge {
             .displayItems((context, entries) -> entries.accept(BIRD_SPAWN_EGG.get()))
             .build());
 
+    public static final DeferredHolder<MapCodec<? extends BiomeModifier>, MapCodec<BirdSpawnsBiomeModifier>> BIRD_SPAWNS = BIOME_MODIFIER_SERIALIZERS.register("bird_spawns",
+        () -> BirdSpawnsBiomeModifier.CODEC);
+
     public BirdsNeoForge(IEventBus modBus, ModContainer container) {
+        Birds.loadConfig();
+
         ENTITY_TYPES.register(modBus);
         ITEMS.register(modBus);
         SOUND_EVENTS.register(modBus);
         CREATIVE_MODE_TABS.register(modBus);
+        BIOME_MODIFIER_SERIALIZERS.register(modBus);
 
         NeoForge.EVENT_BUS.addListener(this::onServerStarting);
+        NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
 
         modBus.addListener(this::onEntityAttributeCreation);
         modBus.addListener(this::onSpawnPlacementRegister);
@@ -80,7 +92,11 @@ public class BirdsNeoForge {
     }
 
     private void onServerStarting(ServerStartingEvent event) {
-        BirdsConfig.HANDLER.load();
+        Birds.loadConfig();
+    }
+
+    private void onRegisterCommands(RegisterCommandsEvent event) {
+        BirdsCommands.register(event.getDispatcher());
     }
 
     private void onEntityAttributeCreation(EntityAttributeCreationEvent event) {

@@ -1,6 +1,7 @@
 package com.leclowndu93150.birds.fabric;
 
 import com.leclowndu93150.birds.Birds;
+import com.leclowndu93150.birds.BirdsCommands;
 import com.leclowndu93150.birds.config.BirdsConfig;
 import com.leclowndu93150.birds.entities.bird.Bird;
 import com.leclowndu93150.birds.registry.BirdsSoundEvents;
@@ -8,6 +9,8 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.biome.v1.ModificationPhase;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -27,6 +30,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 public class BirdsFabric implements ModInitializer {
@@ -34,7 +38,10 @@ public class BirdsFabric implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        ServerLifecycleEvents.SERVER_STARTING.register(server -> BirdsConfig.HANDLER.load());
+        Birds.loadConfig();
+
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> Birds.loadConfig());
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> BirdsCommands.register(dispatcher));
 
         EntityType<Bird> birdType = Registry.register(
             BuiltInRegistries.ENTITY_TYPE,
@@ -49,7 +56,12 @@ public class BirdsFabric implements ModInitializer {
 
         FabricDefaultAttributeRegistry.register(birdType, Bird.createMobAttributes());
 
-        BiomeModifications.addSpawn(BiomeSelectors.tag(SPAWNS_BIRDS), MobCategory.AMBIENT, birdType, 50, 7, 10);
+        BiomeModifications.create(Birds.id("bird_spawns")).add(ModificationPhase.ADDITIONS, BiomeSelectors.tag(SPAWNS_BIRDS), context -> {
+            var config = BirdsConfig.HANDLER.instance();
+            if (config.spawnWeight > 0) {
+                context.getSpawnSettings().addSpawn(MobCategory.AMBIENT, new MobSpawnSettings.SpawnerData(birdType, config.spawnWeight, config.spawnGroupMin(), config.spawnGroupMax()));
+            }
+        });
         SpawnPlacements.register(birdType, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING, Bird::checkAnimalSpawnRules);
 
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(content -> {

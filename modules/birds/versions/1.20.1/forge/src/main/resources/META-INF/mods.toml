@@ -27,7 +27,7 @@ side = "BOTH"
 [[dependencies.${mod_id}]]
 modId = "boids"
 mandatory = true
-versionRange = "*"
+versionRange = "[2.0.0,)"
 ordering = "AFTER"
 side = "BOTH"
 

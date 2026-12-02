@@ -1,8 +1,9 @@
 package com.leclowndu93150.birds.forge;
 
 import com.leclowndu93150.birds.Birds;
-import com.leclowndu93150.birds.config.BirdsConfig;
+import com.leclowndu93150.birds.BirdsCommands;
 import com.leclowndu93150.birds.entities.bird.Bird;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
@@ -18,6 +19,8 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.common.world.BiomeModifier;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
@@ -40,6 +43,7 @@ public class BirdsForge {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, Birds.MOD_ID);
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, Birds.MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Birds.MOD_ID);
+    public static final DeferredRegister<Codec<? extends BiomeModifier>> BIOME_MODIFIER_SERIALIZERS = DeferredRegister.create(ForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, Birds.MOD_ID);
 
     public static final RegistryObject<EntityType<Bird>> BIRD = ENTITY_TYPES.register("bird",
         () -> EntityType.Builder.<Bird>of(Bird::new, MobCategory.AMBIENT).sized(1.5f, 0.6f).clientTrackingRange(16).build("bird"));
@@ -61,12 +65,18 @@ public class BirdsForge {
             .displayItems((context, entries) -> entries.accept(BIRD_SPAWN_EGG.get()))
             .build());
 
+    public static final RegistryObject<Codec<BirdSpawnsBiomeModifier>> BIRD_SPAWNS = BIOME_MODIFIER_SERIALIZERS.register("bird_spawns",
+        () -> BirdSpawnsBiomeModifier.CODEC);
+
     public BirdsForge() {
+        Birds.loadConfig();
+
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITY_TYPES.register(modBus);
         ITEMS.register(modBus);
         SOUND_EVENTS.register(modBus);
         CREATIVE_MODE_TABS.register(modBus);
+        BIOME_MODIFIER_SERIALIZERS.register(modBus);
 
         MinecraftForge.EVENT_BUS.register(this);
 
@@ -81,7 +91,12 @@ public class BirdsForge {
 
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
-        BirdsConfig.HANDLER.load();
+        Birds.loadConfig();
+    }
+
+    @SubscribeEvent
+    public void onRegisterCommands(RegisterCommandsEvent event) {
+        BirdsCommands.register(event.getDispatcher());
     }
 
     private void onEntityAttributeCreation(EntityAttributeCreationEvent event) {

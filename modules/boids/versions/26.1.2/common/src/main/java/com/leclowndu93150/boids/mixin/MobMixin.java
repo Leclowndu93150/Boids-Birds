@@ -1,16 +1,11 @@
 package com.leclowndu93150.boids.mixin;
 
+import com.leclowndu93150.boids.BoidBrain;
 import com.leclowndu93150.boids.Boids;
-import com.leclowndu93150.boids.NearbyMobTracker;
 import com.leclowndu93150.boids.duck.MobDuck;
-import com.leclowndu93150.boids.goals.LimitSpeedAndLookInVelocityDirectionGoal;
-import com.leclowndu93150.boids.goals.StayInWaterGoal;
-import com.leclowndu93150.boids.config.BoidsConfig;
-import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -21,61 +16,69 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Mob.class)
 public abstract class MobMixin extends LivingEntity implements MobDuck {
     @Unique
-    NearbyMobTracker boids$nearbyMobs;
+    private BoidBrain boids$brain;
     @Unique
-    Goal boids$stayInWaterGoal;
+    private Boolean boids$override;
     @Unique
-    Goal boids$limitSpeedGoal;
+    private boolean boids$attached;
 
     protected MobMixin(EntityType<? extends LivingEntity> entityType, Level level) {
         super(entityType, level);
     }
 
-    @Inject(method = "<init>", at = @At("TAIL"))
-    void init(EntityType<?> entityType, Level level, CallbackInfo ci) {
-        if (!Boids.isAffected(this)) {
-            return;
-        }
-
-        boids$enable();
-    }
-
     @Inject(method = "serverAiStep", at = @At("HEAD"), cancellable = true)
-    void serverAiStep(CallbackInfo ci) {
-        if (boids$nearbyMobs == null) {
+    private void boids$serverAiStep(CallbackInfo ci) {
+        if (boids$attached) {
+            return;
+        }
+        var mob = (Mob) (Object) this;
+        var settings = Boids.settings();
+
+        if (!boids$isSimulated(mob)) {
+            boids$brain = null;
             return;
         }
 
-        if (boids$stayInWaterGoal != null && !isInWater()) {
+        var aquatic = Boids.isAquatic(mob);
+        if (aquatic && !isInWater()) {
             return;
         }
 
         ci.cancel();
+        noActionTime++;
 
-        addDeltaMovement(Boids.SETTINGS.apply((Mob) (Object) this, boids$nearbyMobs.tick()));
-
-        if (boids$stayInWaterGoal != null) {
-            boids$stayInWaterGoal.tick();
+        if (boids$brain == null) {
+            boids$brain = new BoidBrain(mob);
         }
+        boids$brain.tick(settings, aquatic);
+    }
 
-        boids$limitSpeedGoal.tick();
+    @Unique
+    private boolean boids$isSimulated(Mob mob) {
+        return boids$override != null ? boids$override : Boids.isAffected(mob);
     }
 
     @Override
     public void boids$enable() {
-        if (is(EntityTypeTags.AQUATIC)) {
-            boids$stayInWaterGoal = new StayInWaterGoal((Mob) (Object) this);
-        }
+        boids$override = true;
+    }
 
-        var config = BoidsConfig.HANDLER.instance();
-        boids$limitSpeedGoal = new LimitSpeedAndLookInVelocityDirectionGoal((Mob) (Object) this, config.minSpeed, config.maxSpeed);
-        boids$nearbyMobs = new NearbyMobTracker((Mob) (Object) this);
+    @Override
+    public BoidBrain boids$brain() {
+        return boids$brain;
+    }
+
+    @Override
+    public void boids$attach(BoidBrain brain) {
+        boids$brain = brain;
+        boids$attached = true;
     }
 
     @Override
     public void boids$disable() {
-        boids$stayInWaterGoal = null;
-        boids$limitSpeedGoal = null;
-        boids$nearbyMobs = null;
+        boids$override = false;
+        if (!boids$attached) {
+            boids$brain = null;
+        }
     }
 }

@@ -2,6 +2,9 @@
   "schemaVersion": 1,
   "id": "${mod_id}",
   "version": "${version}",
+  "provides": [
+    "boids_reforged"
+  ],
   "name": "${mod_name}",
   "description": "${description}",
   "authors": [
@@ -13,6 +16,9 @@
   "entrypoints": {
     "main": [
       "com.leclowndu93150.boids.fabric.BoidsFabric"
+    ],
+    "client": [
+      "com.leclowndu93150.boids.fabric.BoidsFabricClient"
     ],
     "modmenu": [
       "com.leclowndu93150.boids.fabric.BoidsModMenuIntegration"

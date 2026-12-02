@@ -2,6 +2,9 @@
   "schemaVersion": 1,
   "id": "${mod_id}",
   "version": "${version}",
+  "provides": [
+    "boids_reforged"
+  ],
   "name": "${mod_name}",
   "description": "${description}",
   "authors": [

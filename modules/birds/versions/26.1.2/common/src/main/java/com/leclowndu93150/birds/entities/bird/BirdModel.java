@@ -11,15 +11,25 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.util.Mth;
 
 public class BirdModel<T extends Bird> extends EntityModel<BirdRenderState> {
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Birds.id("birdentitymodel"), "main");
 
+    private static final float TUCK_SCALE = 0.4f;
+    private static final float TUCK_X = -60f * Mth.DEG_TO_RAD;
+    private static final float TUCK_Y = 70f * Mth.DEG_TO_RAD;
+    private static final float TUCK_Z = 80f * Mth.DEG_TO_RAD;
+
     private final KeyframeAnimation flapAnimation;
+    private final ModelPart rightWing;
+    private final ModelPart leftWing;
 
     public BirdModel(ModelPart root) {
         super(root);
         flapAnimation = BirdAnimation.FLAP.bake(root);
+        rightWing = root.getChild("root").getChild("right_wing");
+        leftWing = root.getChild("root").getChild("left_wing");
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -80,6 +90,20 @@ public class BirdModel<T extends Bird> extends EntityModel<BirdRenderState> {
     @Override
     public void setupAnim(BirdRenderState renderState) {
         super.setupAnim(renderState);
+        if (renderState.perched) {
+            tuck(rightWing, 1f);
+            tuck(leftWing, -1f);
+            return;
+        }
         flapAnimation.apply(renderState.flyAnimationState, renderState.ageInTicks);
+    }
+
+    private static void tuck(ModelPart wing, float side) {
+        wing.xRot += TUCK_X;
+        wing.yRot += TUCK_Y * side;
+        wing.zRot += TUCK_Z * side;
+        wing.xScale = TUCK_SCALE;
+        wing.yScale = TUCK_SCALE;
+        wing.zScale = TUCK_SCALE;
     }
 }

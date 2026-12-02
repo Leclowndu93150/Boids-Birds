@@ -33,6 +33,16 @@ prism {
             fabric()
             neoforge()
         }
+        version("26.2") {
+            common()
+            fabric()
+            neoforge()
+        }
+        version("26.3") {
+            common()
+            fabric()
+            neoforge()
+        }
     }
 
     mod("birds") {
@@ -47,6 +57,16 @@ prism {
             neoforge()
         }
         version("26.1.2") {
+            common()
+            fabric()
+            neoforge()
+        }
+        version("26.2") {
+            common()
+            fabric()
+            neoforge()
+        }
+        version("26.3") {
             common()
             fabric()
             neoforge()
