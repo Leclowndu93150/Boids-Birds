@@ -71,6 +71,14 @@ public final class BoidBrain {
     private static final int PANIC_TICKS = 24;
     private static final int PANIC_HOP_DECAY = 6;
     private static final int THREAT_SCAN_INTERVAL = 5;
+    private static final double LOOP_MEMORY = 0.985;
+    private static final float LOOP_LIMIT = 360f;
+    private static final double ESCAPE_RANGE = 16.0;
+    private static final int ESCAPE_TICKS = 160;
+    private static final int TRACE_INTERVAL = 10;
+    private static final int TRACE_LENGTH = 10;
+    private static final double CIRCLING_RADIUS = 1.75;
+    private static final double CIRCLING_PATH = 6.0;
     private static final Map<Mob, BoidBrain> PROBED = new WeakHashMap<>();
 
     public static boolean probing;
@@ -80,7 +88,11 @@ public final class BoidBrain {
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
     private final double speedFactor;
     private final double preferredDepth;
-    private final int turnSide;
+    private int turnSide;
+    private float looping;
+    private final Vec3[] trace = new Vec3[TRACE_LENGTH];
+    private int traceCount;
+    private int escapeTicks;
     private int leaderTicks;
     private Vec3 wander;
     private Vec3 steering;
@@ -191,14 +203,18 @@ public final class BoidBrain {
         }
 
         updateMood(moodWeight > 0 ? moodSum / moodWeight : activity, neighborCount == 0);
-        var leading = leader() && neighborCount >= LEADER_MIN_FOLLOWERS;
+        var escaping = escapeTicks > 0;
+        if (escaping) {
+            escapeTicks--;
+        }
+        var leading = escaping || leader() && neighborCount >= LEADER_MIN_FOLLOWERS;
 
         var alignmentTerm = Vec3.ZERO;
         if (alignmentCount > 0) {
             alignmentTerm = flatten(alignment.scale(settings.alignmentInfluence() * (leading ? LEADER_ALIGNMENT : 1.0) * (0.2 + 0.8 * activity * Math.sqrt(activity)) / alignmentCount));
         }
         var cohesionTerm = Vec3.ZERO;
-        if (cohesionCount > 0) {
+        if (cohesionCount > 0 && !escaping) {
             var center = cohesion.scale(1.0 / cohesionCount);
             cohesionTerm = flatten(center.scale(settings.cohesionInfluence() * (0.6 + 0.4 * activity) / Math.max(center.length(), COHESION_FULL_DISTANCE)));
         }
@@ -281,6 +297,10 @@ public final class BoidBrain {
         var radiusLimit = (float) Math.toDegrees(Math.max(speed, newSpeed) / MIN_TURN_RADIUS);
         var turnRate = Math.max(MIN_TURN_RATE + PIVOT_TURN_RATE * (float) urgency, Math.min(settings.turnRate() * (fleeing ? 2f : 1f), radiusLimit));
         var newDirection = turn(heading, target, turnRate, aquatic ? MAX_PITCH_AQUATIC : MAX_PITCH);
+        looping = (float) (looping * LOOP_MEMORY) + Mth.wrapDegrees(yawOf(newDirection) - yawOf(heading));
+        if (aquatic && !fleeing && (Math.abs(looping) > LOOP_LIMIT || circlingInPlace(position))) {
+            breakLoop();
+        }
         var newVelocity = newDirection.scale(newSpeed);
 
         mob.setDeltaMovement(newVelocity);
@@ -378,6 +398,53 @@ public final class BoidBrain {
         return probe;
     }
 
+    private boolean circlingInPlace(Vec3 position) {
+        if (mob.tickCount % TRACE_INTERVAL != 0) {
+            return false;
+        }
+        trace[traceCount++ % TRACE_LENGTH] = position;
+        if (traceCount < TRACE_LENGTH) {
+            return false;
+        }
+        var center = Vec3.ZERO;
+        for (Vec3 point : trace) {
+            center = center.add(point);
+        }
+        center = center.scale(1.0 / TRACE_LENGTH);
+        var spread = 0.0;
+        var path = 0.0;
+        for (int i = 0; i < TRACE_LENGTH; i++) {
+            var point = trace[(traceCount + i) % TRACE_LENGTH];
+            spread += point.distanceToSqr(center);
+            if (i > 0) {
+                path += point.distanceTo(trace[(traceCount + i - 1) % TRACE_LENGTH]);
+            }
+        }
+        return path >= CIRCLING_PATH && Math.sqrt(spread / TRACE_LENGTH) < CIRCLING_RADIUS;
+    }
+
+    private void breakLoop() {
+        turnSide = looping > 0 ? -1 : 1;
+        looping = 0;
+        traceCount = 0;
+        var origin = mob.getBoundingBox().getCenter();
+        var best = wander;
+        var bestRoom = -1.0;
+        var offset = mob.getRandom().nextFloat() * 45f;
+        for (int i = 0; i < 8; i++) {
+            var candidate = direction(i * 45f + offset, 0f);
+            var room = clearance(origin, candidate, ESCAPE_RANGE, true);
+            if (room > bestRoom) {
+                bestRoom = room;
+                best = candidate;
+            }
+        }
+        wander = best;
+        steering = best;
+        leaderTicks = Math.max(leaderTicks, ESCAPE_TICKS);
+        escapeTicks = ESCAPE_TICKS;
+    }
+
     private void scanThreats(BoidsSettings settings) {
         if (settings.threats().isEmpty()) {
             threats = List.of();
@@ -442,7 +509,7 @@ public final class BoidBrain {
         if (column < COMFORT_DEPTH) {
             var yaw = yawOf(heading);
             var best = column;
-            for (float offset : new float[]{0f, 45f, -45f, 90f, -90f}) {
+            for (float offset : new float[]{0f, 45f, -45f}) {
                 var direction = direction(yaw + offset, 0f);
                 var probe = origin.add(direction.scale(DEEP_WATER_PROBE));
                 if (clearance(origin, direction, DEEP_WATER_PROBE, true) < DEEP_WATER_PROBE) {
@@ -479,7 +546,7 @@ public final class BoidBrain {
             var bestClearance = -1.0;
             for (float offset : ESCAPE_YAWS) {
                 var direction = direction(yaw + offset * turnSide, 0f);
-                var room = clearance(origin, direction, lookahead, aquatic);
+                var room = clearance(origin, direction, aquatic ? Math.max(lookahead, OPEN_RANGE) : lookahead, aquatic);
                 if (room > bestClearance) {
                     bestClearance = room;
                     best = direction;
@@ -487,7 +554,7 @@ public final class BoidBrain {
             }
             for (float offset : new float[]{ESCAPE_PITCH, -ESCAPE_PITCH}) {
                 var direction = direction(yaw, offset);
-                var room = clearance(origin, direction, lookahead, aquatic);
+                var room = clearance(origin, direction, aquatic ? Math.max(lookahead, OPEN_RANGE) : lookahead, aquatic);
                 if (room > bestClearance + 0.5) {
                     bestClearance = room;
                     best = direction;

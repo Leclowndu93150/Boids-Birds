@@ -1,5 +1,10 @@
 # Changelog
 
+# 2.0.1
+
+## Additions
+- Added Minecraft 26.4 and 26.4.1
+
 # 2.0.0
 
 ## New flight

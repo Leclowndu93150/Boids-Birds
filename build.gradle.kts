@@ -24,10 +24,14 @@ prism {
             credit("Tomate0613")
         }
 
-        version = "2.0.0"
+        version = "2.0.1"
 
         publishing {
-            changelogFile = "modules/boids/CHANGELOG.md"
+            changelog = """
+        Fixes:
+        - Fish no longer swim in circles in small or shallow water, like TerraFirmaCraft rivers and lakes
+        - TerraFirmaCraft crayfish and jellyfish are no longer simulated as schooling fish
+            """.trimIndent()
             type = STABLE
 
             publishCommonJar = true
@@ -205,11 +209,46 @@ prism {
                 }
             }
         }
+
+        version("26.4") {
+            minecraftVersions("26.4", "26.4.1")
+            changelog = """
+        Additions:
+        - Added Minecraft 26.4 and 26.4.1
+
+        Fixes:
+        - Fish no longer swim in circles in small or shallow water, like TerraFirmaCraft rivers and lakes
+        - TerraFirmaCraft crayfish and jellyfish are no longer simulated as schooling fish
+            """.trimIndent()
+            common {
+                implementation("curse.maven:yacl-667299:10154157")
+            }
+            fabric {
+                rawProject { forceDependency("curse.maven:yacl-667299:10154149") }
+                loaderVersion = "0.20.1"
+                fabricApi("0.169.4+26.4")
+                dependencies {
+                    modImplementation("curse.maven:yacl-667299:10154149")
+                    modCompileOnly("curse.maven:modmenu-308702:10155875")
+                }
+                publishingDependencies {
+                    requires("fabric-api")
+                    optional("modmenu")
+                }
+            }
+            neoforge {
+                loaderVersion = "26.4.0.31-beta"
+                loaderVersionRange = "[4,)"
+                dependencies {
+                    implementation("curse.maven:yacl-667299:10154157")
+                }
+            }
+        }
     }
 
     mod("birds") {
         dependsOn("boids")
-        version = "2.0.0"
+        version = "2.0.1"
 
         metadata {
             modId = "birds"
@@ -393,6 +432,38 @@ prism {
                 loaderVersionRange = "[4,)"
                 dependencies {
                     implementation("curse.maven:yacl-667299:8935497")
+                }
+            }
+        }
+
+        version("26.4") {
+            minecraftVersions("26.4", "26.4.1")
+            changelog = """
+        Additions:
+        - Added Minecraft 26.4 and 26.4.1
+            """.trimIndent()
+            common {
+                implementation("curse.maven:yacl-667299:10154157")
+            }
+            fabric {
+                rawProject { forceDependency("curse.maven:yacl-667299:10154149") }
+                loaderVersion = "0.20.1"
+                fabricApi("0.169.4+26.4")
+                dependencies {
+                    modImplementation("curse.maven:yacl-667299:10154149")
+                    modCompileOnly("curse.maven:modmenu-308702:10155875")
+                }
+                publishingDependencies {
+                    requires("fabric-api")
+                    requires("yacl")
+                    optional("modmenu")
+                }
+            }
+            neoforge {
+                loaderVersion = "26.4.0.31-beta"
+                loaderVersionRange = "[4,)"
+                dependencies {
+                    implementation("curse.maven:yacl-667299:10154157")
                 }
             }
         }

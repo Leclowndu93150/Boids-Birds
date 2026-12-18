@@ -1,5 +1,14 @@
 # Changelog
 
+# 2.0.1
+
+## Additions
+- Added Minecraft 26.4 and 26.4.1
+
+## Fixes
+- Fish no longer swim in circles in small or shallow water, like TerraFirmaCraft rivers and lakes
+- TerraFirmaCraft crayfish and jellyfish are no longer simulated as schooling fish
+
 # 2.0.0
 
 ## New movement
